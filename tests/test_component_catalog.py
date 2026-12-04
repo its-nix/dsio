@@ -39,8 +39,14 @@ def test_every_kind_is_catalogued() -> None:
 
 
 @pytest.mark.parametrize("entry", PROVEN, ids=lambda entry: entry.reference)
-def test_component_example_calls_the_component_and_executes(entry: catalog.Entry) -> None:
+def test_component_example_calls_the_component_and_executes(
+    entry: catalog.Entry, monkeypatch: pytest.MonkeyPatch
+) -> None:
     module = importlib.import_module(entry.module)
+    if entry.reference == "dsio.experimental.training:calibrate_training_execution":
+        # The example demonstrates a successful calibration on a host with room for
+        # one training trial. CI runner load should not select its failure path.
+        monkeypatch.setattr(module, "_available_host_memory_bytes", lambda: 64 * 1024**3)
     parsed = doctest.DocTestParser().get_doctest(
         entry.sections["Example"], dict(vars(module)), entry.reference, entry.module, 0
     )
